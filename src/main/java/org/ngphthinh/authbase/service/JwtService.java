@@ -3,6 +3,9 @@ package org.ngphthinh.authbase.service;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.crypto.RSASSAVerifier;
+import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +31,7 @@ import java.util.stream.Collectors;
 public class JwtService {
     private final ChangePasswordService changePasswordService;
     private final TokenBlackListService tokenBlackListService;
+    private final RSAKey rsaKey;
     @Value("${jwt.secret-key}")
     private String SECRET_KEY;
 
@@ -44,8 +48,9 @@ public class JwtService {
 
 
     public String generateAccessToken(User user) {
-        JWSHeader jwsHeader = new JWSHeader.Builder(JWSAlgorithm.HS512)
+        JWSHeader jwsHeader = new JWSHeader.Builder(JWSAlgorithm.RS256)
                 .type(JOSEObjectType.JWT)
+                .keyID(rsaKey.getKeyID())
                 .build();
 
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
@@ -64,7 +69,7 @@ public class JwtService {
 
 
         try {
-            jwsObject.sign(new MACSigner(SECRET_KEY.getBytes()));
+            jwsObject.sign(new RSASSASigner(rsaKey));
             return jwsObject.serialize();
         } catch (JOSEException e) {
             throw new GenerateTokenFailedException();
@@ -126,7 +131,7 @@ public class JwtService {
     public SignedJWT verifyToken(String token) {
         try {
             SignedJWT signedJWT = SignedJWT.parse(token);
-            JWSVerifier verifier = new MACVerifier(SECRET_KEY.getBytes());
+            JWSVerifier verifier = new RSASSAVerifier(rsaKey.toRSAPublicKey());
 
             boolean verified = signedJWT.verify(verifier);
 

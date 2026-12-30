@@ -54,6 +54,7 @@ public class SecurityConfiguration {
             "/v1/movies/**",
             "/v1/schedules/**",
             "/v1/rooms/*/seats",
+            "/.well-known/jwks.json",
     };
 
     private static final String[] PUBLIC_ENDPOINTS_HANDSHAKE = {

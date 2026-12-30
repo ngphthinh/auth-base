@@ -128,18 +128,16 @@ public class AuthenticationService {
     }
 
     public void logout(LogoutRequest request) {
-        String token = request.getAccessToken();
-        String refreshToken = request.getRefreshToken();
-        SignedJWT signedJWT = jwtService.verifyToken(token);
+        refreshTokenService.deleteRefreshToken(request.getRefreshToken());
 
         try {
-            String jitToken = signedJWT.getJWTClaimsSet().getJWTID();
-            long expirationTime = getSecondsUntilExpiration(signedJWT.getJWTClaimsSet().getExpirationTime());
-
-            // store blacklist with time to live equals to the remaining time of the token
-            tokenBlackListService.blacklistToken(jitToken, expirationTime);
-
-            refreshTokenService.deleteRefreshToken(refreshToken);
+            SignedJWT signedJWT = jwtService.verifyToken(request.getAccessToken());
+            var claims = signedJWT.getJWTClaimsSet();
+            tokenBlackListService.blacklistToken(
+                    claims.getJWTID(),
+                    getSecondsUntilExpiration(claims.getExpirationTime()));
+        } catch (AppException e) {
+            // Token hết hạn hoặc không hợp lệ: không cần blacklist
         } catch (ParseException e) {
             throw new UnauthenticatedException();
         }
